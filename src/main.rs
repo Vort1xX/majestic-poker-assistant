@@ -4,6 +4,7 @@ mod ev;
 mod ocr;
 
 use eframe::egui;
+use screenshots::Screen;
 use std::env;
 use std::process;
 
@@ -12,6 +13,7 @@ struct PokerApp {
     board: String,
     players: String,
     result: String,
+    capture_status: String,
 }
 
 impl Default for PokerApp {
@@ -21,6 +23,7 @@ impl Default for PokerApp {
             board: "QhTd4c".to_string(),
             players: "4".to_string(),
             result: "Введите карты и нажмите «Рассчитать эквити».".to_string(),
+            capture_status: "Захват экрана ещё не выполнялся.".to_string(),
         }
     }
 }
@@ -35,11 +38,9 @@ impl eframe::App for PokerApp {
             ui.label("Карты героя (например, AsKh):");
             ui.text_edit_singleline(&mut self.hero);
 
-            ui.add_space(8.0);
             ui.label("Общие карты (например, QhTd4c):");
             ui.text_edit_singleline(&mut self.board);
 
-            ui.add_space(8.0);
             ui.label("Всего игроков за столом (2–6):");
             ui.text_edit_singleline(&mut self.players);
 
@@ -67,7 +68,7 @@ impl eframe::App for PokerApp {
                             result.samples
                         )
                     }
-                    _ => "Ошибка: проверьте формат карт, количество игроков и отсутствие повторяющихся карт.".to_string(),
+                    _ => "Ошибка: проверьте карты и количество игроков.".to_string(),
                 };
             }
 
@@ -75,8 +76,49 @@ impl eframe::App for PokerApp {
             ui.heading("Результат");
             ui.label(&self.result);
 
-            ui.add_space(16.0);
-            ui.label("OCR и распознавание стола будут добавлены следующим этапом.");
+            ui.separator();
+            ui.heading("Захват экрана");
+
+            if ui.button("Захватить экран").clicked() {
+                self.capture_status = match Screen::all() {
+                    Ok(screens) => {
+                        match screens.first() {
+                            Some(screen) => {
+                                match screen.capture() {
+                                    Ok(image) => {
+                                        let width = image.width();
+                                        let height = image.height();
+
+                                        match image.save("MajesticPokerCapture.png") {
+                                            Ok(_) => format!(
+                                                "Снимок сохранён: MajesticPokerCapture.png\nРазрешение: {} × {}",
+                                                width, height
+                                            ),
+                                            Err(error) => format!(
+                                                "Ошибка сохранения снимка: {}",
+                                                error
+                                            ),
+                                        }
+                                    }
+                                    Err(error) => format!(
+                                        "Ошибка захвата экрана: {}",
+                                        error
+                                    ),
+                                }
+                            }
+                            None => "Экран не найден.".to_string(),
+                        }
+                    }
+                    Err(error) => format!(
+                        "Не удалось получить список экранов: {}",
+                        error
+                    ),
+                };
+            }
+
+            ui.label(&self.capture_status);
+            ui.add_space(12.0);
+            ui.label("OCR и распознавание карт будут добавлены следующим этапом.");
         });
     }
 }
@@ -147,7 +189,7 @@ fn main() {
         _ => {
             let options = eframe::NativeOptions {
                 viewport: egui::ViewportBuilder::default()
-                    .with_inner_size([520.0, 520.0])
+                    .with_inner_size([560.0, 650.0])
                     .with_min_inner_size([420.0, 400.0]),
                 ..Default::default()
             };
