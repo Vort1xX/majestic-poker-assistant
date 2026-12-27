@@ -89,7 +89,20 @@ impl eframe::App for PokerApp {
                                         let width = image.width();
                                         let height = image.height();
 
-                                        match image.save("MajesticPokerCapture.png") {
+                                        let path = std::env::var("USERPROFILE")
+                                            .map(|p| format!("{}\\Pictures\\MajesticPokerCapture.png", p))
+                                            .unwrap_or_else(|_| "MajesticPokerCapture.png".to_string());
+
+                                        match image.save(&path) {
+                                            Ok(_) => format!(
+                                                "Снимок сохранён: {}\nРазрешение: {} × {}",
+                                                path, width, height
+                                            ),
+                                            Err(error) => format!(
+                                                "Ошибка сохранения снимка: {}",
+                                                error
+                                            ),
+                                        }
                                             Ok(_) => format!(
                                                 "Снимок сохранён: MajesticPokerCapture.png\nРазрешение: {} × {}",
                                                 width, height
