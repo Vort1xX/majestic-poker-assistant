@@ -1,4 +1,4 @@
-name: Build Windows EXE and publish release
+name: Build Majestic Poker Assistant
 
 on:
   workflow_dispatch:
@@ -12,23 +12,31 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build Windows x64 executable
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Windows application
         run: cargo build --release
-      - name: Prepare release asset
+
+      - name: Prepare EXE
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Copy-Item target/release/majestic_poker_assistant.exe release/MajesticPokerAssistant.exe
-      - name: Publish GitHub release
+
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
-          name: Majestic Poker Assistant v0.1.0
+          tag_name: v0.2.0
+          name: Majestic Poker Assistant v0.2.0
           body: |
-            Initial Windows x64 build of the analytical core.
-            This is not yet the OCR desktop overlay. OCR and the graphical overlay are not implemented.
+            First graphical desktop interface.
+            OCR is not implemented yet.
           files: release/MajesticPokerAssistant.exe
           make_latest: true
+          overwrite_files: true
